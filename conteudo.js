@@ -46,7 +46,7 @@ var SERVICOS = [
 ];
 
 window.QUESTIONARIO = {
-  versao: "1.4 - 11/12/2026",
+  versao: "1.4.1 - 11/12/2026",
   chave: "dra-giuliana",                  // muda por cliente (guarda as respostas separadas)
   cliente: "Dra. Giuliana",
   responsavel: "Cristiano",
@@ -56,7 +56,7 @@ window.QUESTIONARIO = {
   inicio: {
     titulo: "Assistente virtual do consultório",
     texto: [
-      "Oi, Dra.! Aqui você ensina a assistente a cuidar da sua agenda do seu jeito.",
+      "Oi, Giuliana! Aqui você ensina a assistente a cuidar da sua agenda do seu jeito.",
       "Comece pelo bloco \"Seus serviços\": as situações dos outros blocos se ajustam ao que você faz.",
       "São blocos curtos. Responda aos poucos, na ordem que quiser: tudo fica guardado neste celular.",
       "Nas situações, escreva como você responderia de verdade no WhatsApp. Essas respostas viram o jeito da assistente falar.",
