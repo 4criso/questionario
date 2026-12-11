@@ -1,0 +1,132 @@
+﻿QUESTIONÁRIO DA ASSISTENTE VIRTUAL - como usar
+================================================
+
+ARQUIVOS
+  index.html   -> a página
+  estilo.css   -> visual
+  app.js       -> funcionamento (não precisa mexer)
+  conteudo.js  -> PERGUNTAS E SITUAÇÕES (é aqui que você edita)
+  sugestoes.js -> SUGESTÕES DE RESPOSTA de cada situação (também editável)
+
+ANTES DE PUBLICAR
+  1. Confira no conteudo.js o campo whatsapp (o SEU número, só números).
+     Ele fica público no GitHub, junto com as perguntas.
+  2. Salve.
+
+VER NO SEU PC
+  Dois cliques no index.html. Abre no navegador.
+  Para testar sem misturar com as respostas de verdade, acrescente ?teste=1
+  no fim do endereço (aparece uma faixa amarela "MODO TESTE").
+
+PUBLICAR NO GITHUB PAGES (grátis)
+  1. github.com > New repository. Nome sugerido: questionario-consultorio.
+     Deixe "Public" (GitHub Pages grátis exige repositório público).
+  2. "uploading an existing file" > arraste os 5 arquivos (index.html,
+     estilo.css, app.js, conteudo.js, sugestoes.js) > Commit changes.
+  3. Settings > Pages > Source: "Deploy from a branch" > Branch: main / (root) > Save.
+  4. Em 1 a 2 minutos aparece o link: https://SEU-USUARIO.github.io/questionario-consultorio/
+  5. Esse é o link que vai para a Dra.
+
+  ATENÇÃO (LGPD): o repositório é público. Lá ficam SÓ as perguntas.
+  As respostas NUNCA vão para o GitHub: ficam no celular dela até ela
+  tocar em "Enviar pelo WhatsApp". Nunca coloque resposta ou dado de
+  paciente dentro destes arquivos.
+
+ATUALIZAR DEPOIS (sem ela perder nada)
+  - Edite o conteudo.js e suba de novo no GitHub (Add file > Upload files).
+  - Ela abre o MESMO link: o que já respondeu continua lá.
+  - Pergunta nova: use um id novo e coloque  novo: true  (aparece o selo "nova").
+  - NUNCA mude o "id" de uma pergunta já respondida (é ele que guarda a resposta).
+  - Mude a "versao" para saber qual versão ela respondeu.
+
+USAR COM OUTRO CLIENTE
+  - Copie a pasta inteira (ou crie outro repositório).
+  - No conteudo.js troque: chave, cliente, whatsapp e o que for diferente.
+  - A "chave" diferente garante que as respostas de um cliente não se misturam
+    com as de outro no mesmo celular.
+
+O ENVIO (sempre direto na sua conversa do WhatsApp)
+  - No fim de cada bloco: "Enviar este bloco para o Cristiano"
+    (mensagens pequenas, nunca chegam cortadas).
+  - No resumo: "Enviar tudo". Se for longo, vai em partes numeradas
+    ("parte 1 de 4"...).
+  - A ÚLTIMA mensagem sempre termina com "✅ FIM – N respostas".
+    Se o FIM não chegou, algo ficou para trás: peça para reenviar.
+  - Plano B discreto: "Não abriu? Copiar respostas".
+  - O texto chega organizado (💬 paciente / ✍️ resposta dela / ➡️ o que a
+    assistente faz): é ele que vira o banco de mensagens. Não precisa de PDF.
+
+LIMITES (honestos)
+  - As respostas ficam no navegador do celular dela. Se ela trocar de celular,
+    limpar o navegador ou abrir em outro aparelho, começa do zero. Por isso o
+    resumo incentiva enviar a cada bloco.
+  - Abrindo pelo navegador interno do WhatsApp, alguns celulares apagam os dados
+    ao fechar. Peça para ela abrir no Chrome/Safari (tocar nos 3 pontinhos >
+    "Abrir no navegador").
+
+================================================
+PLANO DE TESTE (faça antes de mandar para ela)
+================================================
+
+Teste 1 - Você no papel da Dra. (no CELULAR, com ?teste=1)
+  - Responda TODOS os blocos com dados inventados.
+  - Anote o tempo real de cada bloco (a página diz 3 a 6 min; confira).
+  - Anote onde você ficou em dúvida sobre o que a pergunta quer: ela vai
+    ter a mesma dúvida.
+
+Teste 2 - Interrupção (o mais importante)
+  - Responda metade de um bloco, feche o navegador, abra no dia seguinte.
+  - Tudo tem que estar lá.
+
+Teste 3 - Envio
+  - Toque em "Enviar para o Cristiano" com POUCAS respostas (abre direto)
+    e depois com MUITAS (abre o compartilhar no celular).
+  - Confira se o texto chegou inteiro e fácil de ler.
+
+Teste 4 - Alguém de fora (sua esposa, por exemplo)
+  - Mande o link e NÃO explique nada. Observe:
+    onde ela travou, o que pulou, quanto tempo levou.
+  - Se ela entendeu sem ajuda, a Dra. também vai entender.
+
+Teste 5 - Celular diferente
+  - Se puder, teste num iPhone e num Android, e abrindo pelo link do WhatsApp.
+
+Depois dos testes: apague as respostas de teste no próprio celular
+(Revisar e enviar > "Apagar minhas respostas deste celular") ou use sempre
+?teste=1, que já fica separado.
+
+================================================
+BANCO DE SITUAÇÕES POR SERVIÇO (v1.1)
+================================================
+  - O primeiro bloco, "Seus serviços", decide o que aparece no bloco
+    "Situações dos seus serviços".
+  - No conteudo.js, a lista SERVICOS (no topo) tem os serviços.
+    Para outro tipo de profissional (ex.: fisioterapeuta), troque a lista.
+  - Cada situação pode ter:
+       mostrarSe: { inclui: "Implantes" }     -> aparece se MARCOU implantes
+       mostrarSe: { naoInclui: "Implantes" }  -> aparece se NÃO marcou
+    Use o texto EXATO da lista SERVICOS.
+  - Para acrescentar situações ao banco: copie uma situação parecida,
+    troque o id (único!), a mensagem e o mostrarSe.
+
+MINHAS SITUAÇÕES
+  - Bloco onde ela cria quantas situações quiser (mensagem do paciente,
+    como respondeu e o que a assistente pode fazer).
+  - Vão juntas no envio pelo WhatsApp 
+    (como "Situação criada pela Dra."). Boas candidatas para entrar no banco oficial
+    da próxima versão.
+
+SUGESTÕES (v1.3)
+  - Cada situação tem "💡 Ver sugestões": 2 ou 3 jeitos de responder.
+    "Usar" coloca no balão dela; "Juntar" acrescenta ao que já escreveu.
+  - Ficam no sugestoes.js, pelo id da situação. Situação nova sem sugestão
+    simplesmente não mostra o botão.
+  - {cliente} vira o nome do cliente. [colchetes] = a assistente preenche.
+
+COLAR CONVERSA REAL (Minhas situações)
+  - Ela copia mensagens do WhatsApp e cola. A página reconhece o formato
+    "[hora, data] Nome: texto" (cópia) e "data hora - Nome: texto" (exportação).
+  - Pergunta "qual destes nomes é você?" e separa paciente x Dra. em pares.
+  - Apaga sozinha: telefones, CPF, e-mails, datas/horas e os nomes da conversa.
+  - NÃO consegue adivinhar outros nomes dentro do texto: por isso aparece
+    o aviso para ela conferir. Ao receber, confira também antes de usar.

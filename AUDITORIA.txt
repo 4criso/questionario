@@ -1,0 +1,133 @@
+﻿AUDITORIA TÉCNICA E FUNCIONAL - Questionário da assistente (v1.3 -> v1.4)
+11/12/2026
+=========================================================================
+
+RESULTADO DOS TESTES AUTOMÁTICOS (v1.4)
+  45 de 45 passaram, abrindo pelo arquivo (file://) e por servidor (como no
+  GitHub Pages), em tela de 320px, e com "reduzir movimento" ligado.
+
+-------------------------------------------------------------------------
+1. CÓDIGO MORTO, SOBRAS E TELAS A MAIS
+-------------------------------------------------------------------------
+  Verificado por script: nenhuma classe CSS sem uso, nenhuma função sem
+  chamada e nenhum id repetido no conteúdo.
+  Encontrado e resolvido:
+  - formulario-levantamento.txt (versão Google Forms): substituído pela
+    página. Movido para 99_Arquivo.
+  - Funções de e-mail, arquivo .json e "compartilhar" (v1.1/v1.2): já tinham
+    saído na v1.3; conferido que não sobrou nada delas.
+  - <div> dentro de <button> na lista de blocos (HTML inválido): trocado
+    por <span>.
+  Mantido de propósito:
+  - item.sugestoes (sugestão escrita direto no conteudo.js): alternativa
+    ao sugestoes.js, documentada no topo do conteudo.js.
+  - s_sem_resposta e s_audio sem sugestões: não têm balão de resposta.
+
+-------------------------------------------------------------------------
+2. REDUNDÂNCIAS E DUPLICAÇÕES (unificadas)
+-------------------------------------------------------------------------
+  - Botões "o que a assistente pode fazer": havia duas cópias (situações do
+    banco e situações próprias). Agora é uma função só: chipsAcao().
+  - Áreas de texto que crescem sozinhas: 6 trechos repetidos. Agora é
+    areaTexto().
+  - "Usar" e "Juntar" nas sugestões: duas lógicas quase iguais. Agora é
+    aplicar(texto, juntar).
+  - Montagem das linhas de cada situação no texto enviado: duas cópias.
+    Agora é linhasSituacao().
+  - Status de cada bloco na tela inicial: cálculo espalhado. Agora é
+    infoBloco().
+  - personalizadasDe(...).filter(...): 4 repetições. Agora é
+    personalizadasPreenchidas().
+  - Troca de tela + rolar para o topo + animação: repetido em 3 telas.
+    Agora é mostrar().
+
+-------------------------------------------------------------------------
+3. FUNCIONALIDADE E REGRAS
+-------------------------------------------------------------------------
+  Itens do pedido que NÃO se aplicam a este app: saldo, receitas, despesas,
+  categorias, parcelamentos e centavos (são de um app financeiro). Aqui não
+  há cálculo de dinheiro.
+
+  Falhas encontradas e corrigidas:
+  [GRAVE]  Dado salvo estragado ("null", "[]", JSON quebrado) deixava a
+           página em BRANCO, sem aviso. Agora a página guarda uma cópia do
+           dado ruim, avisa e continua funcionando.
+  [GRAVE]  Uma resposta muito longa (mais de ~3.300 caracteres) ia inteira
+           numa parte só e podia chegar CORTADA no WhatsApp. Agora é quebrada
+           por palavra; nenhuma parte passa do limite. Teste: 7 partes,
+           nenhuma palavra perdida, última termina com "✅ FIM".
+  [MÉDIO]  Aviso errado: dado estragado mostrava "o navegador não está
+           guardando". Agora cada caso tem a mensagem certa.
+  [MÉDIO]  Número aceitava "-5" e letras. Agora só dígitos, de 0 a 999, com
+           aviso em vermelho.
+  [MÉDIO]  Não dava para desmarcar uma opção marcada sem querer. Agora tocar
+           de novo desmarca.
+  [BAIXO]  Duas abas abertas: a última a salvar apagava a outra. Agora as
+           abas se atualizam entre si.
+
+  Conferido e funcionando: progresso por bloco e geral, situações que
+  aparecem/somem conforme os serviços, salvar automático, enviar bloco,
+  enviar tudo, partes numeradas, copiar, apagar dados, colar conversa com
+  limpeza de telefone/CPF/e-mail/nomes.
+
+-------------------------------------------------------------------------
+4. CASOS DE BORDA
+-------------------------------------------------------------------------
+  Número negativo, zero ou texto ........... tratado (só 0 a 999)
+  Texto gigante numa resposta .............. tratado (quebra em partes)
+  Apagar a última situação própria ......... ok (mostra "nenhuma ainda")
+  Limpar todos os dados .................... ok (pede confirmação)
+  Enviar bloco sem nenhuma resposta ........ avisa em vermelho
+  Resumo sem respostas ..................... não mostra botão de envio
+  Dados vazios ou estragados ............... tratado (não trava mais)
+  Endereço de bloco que não existe ......... volta para o início
+  Tela de 320px (celular pequeno) .......... sem rolagem lateral
+  Navegador sem guardar dados .............. avisa para enviar a cada bloco
+  "Reduzir movimento" ligado no celular .... tudo aparece, sem animação
+
+  Limites que continuam (não dá para resolver só com a página):
+  - Trocar de celular ou limpar o navegador apaga as respostas guardadas.
+    Por isso o incentivo a enviar a cada bloco.
+  - Abrir pelo navegador interno do WhatsApp pode apagar dados ao fechar.
+  - A limpeza da conversa colada não acha nomes que não sejam do contato.
+  - No iPhone, o formato da cópia de mensagens pode variar; se não for
+    reconhecido, vira uma situação só para ela separar à mão.
+
+-------------------------------------------------------------------------
+5. ENXUGAMENTO E ORGANIZAÇÃO
+-------------------------------------------------------------------------
+  - app.js reorganizado em 7 seções numeradas (armazenamento, utilitários,
+    regras, campos, situações, envio, telas), com índice no topo.
+  - Conteúdo, sugestões e lógica continuam separados (conteudo.js,
+    sugestoes.js, app.js): trocar de cliente não mexe no código.
+  - estilo.css reorganizado por seção, com as animações juntas no final.
+
+-------------------------------------------------------------------------
+6. SEGURANÇA, INTEGRIDADE E ACESSIBILIDADE
+-------------------------------------------------------------------------
+  - XSS: nenhum texto digitado vira HTML (sem innerHTML/eval). Testado com
+    <script> e <img onerror>: não executa.
+  - Content-Security-Policy no index.html: só roda os scripts da própria
+    página, sem conexões externas, sem formulários para fora.
+  - Referrer desligado (o link do GitHub não é repassado ao WhatsApp).
+  - noindex: a página não aparece no Google.
+  - Limite de tamanho nos campos curtos (300 caracteres).
+  - Acessibilidade: rótulos ligados aos campos, grupos de opções nomeados,
+    botões com estado (aria-pressed), contorno visível no foco, avisos
+    lidos por leitor de tela.
+  - Ainda público no GitHub: o seu número de WhatsApp (é ele que abre a
+    conversa direto). Perguntas e sugestões também são públicas; respostas
+    nunca vão para o GitHub.
+
+-------------------------------------------------------------------------
+VISUAL NOVO (v1.4)
+-------------------------------------------------------------------------
+  - Topo em degradê com barra de progresso fina que enche enquanto responde.
+  - Anel de progresso em volta do ícone de cada bloco.
+  - Telas entram deslizando, cartões aparecem ao rolar, balões de conversa
+    "saltam" como no WhatsApp.
+  - Opções e botões com toque elástico; "Salvo ✓" pulsa.
+  - Sugestões abrem em cascata; balão brilha ao usar/juntar.
+  - Confete quando um bloco chega a 100%.
+  - Botão do WhatsApp com reflexo passando.
+  - Respeita "reduzir movimento" do celular.
