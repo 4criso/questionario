@@ -46,7 +46,7 @@ var SERVICOS = [
 ];
 
 window.QUESTIONARIO = {
-  versao: "1.4.1 - 11/12/2026",
+  versao: "1.5 - 13/12/2026",
   chave: "dra-giuliana",                  // muda por cliente (guarda as respostas separadas)
   cliente: "Dra. Giuliana",
   responsavel: "Cristiano",

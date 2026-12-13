@@ -1,5 +1,5 @@
 /* =================================================================
-   QUESTIONÁRIO - lógica da página (v1.4)
+   QUESTIONÁRIO - lógica da página (v1.5)
    Para mudar perguntas: conteudo.js. Para mudar sugestões: sugestoes.js.
 
    Organização deste arquivo:
@@ -9,6 +9,7 @@
      4. Campos (texto, número, escolha)
      5. Situações, sugestões, situações próprias e colar conversa
      6. Texto e envio pelo WhatsApp
+     6b. Recuperar respostas a partir do texto já enviado
      7. Telas e navegação
 
    Segurança: nenhum texto digitado vira HTML. Tudo entra na tela por
@@ -385,7 +386,7 @@
     return caixa;
   }
 
-  function painelSugestoes(lista, textarea) {
+  function painelSugestoes(lista, textarea, abrir) {
     if (!lista || !lista.length) return null;
     function aplicar(texto, juntar) {
       if (!juntar && textarea.value.trim() && !window.confirm("Trocar o que você escreveu por esta sugestão?")) return;
@@ -394,7 +395,7 @@
       brilhar(textarea.parentNode);
       toast((juntar ? "Juntei!" : "Pronto!") + " Agora ajuste do seu jeito ✍️");
     }
-    return h("details", { class: "sugestoes" },
+    return h("details", { class: "sugestoes", open: abrir ? true : null },
       h("summary", { text: "💡 Ver sugestões (" + lista.length + ")" }),
       h("p", { class: "suave", style: "margin:6px 0 8px", text: "Use, junte e edite. O que estiver entre [colchetes] a assistente preenche na hora." }),
       lista.map(function (s) {
@@ -422,7 +423,12 @@
     return h("div", { class: "balao balao--resposta" }, h("div", { class: "balao__quem", text: rotulo }), textarea);
   }
 
-  function situacao(item) {
+  function temSugestoes(item) {
+    var l = SUG[item.id] || item.sugestoes;
+    return item.tipo === "situacao" && !item.semResposta && !!(l && l.length);
+  }
+
+  function situacao(item, abrirSugestoes) {
     var chat = h("div", { class: "chat" });
     var areaResp = null;
     var rotuloResp = item.rotuloResposta || "Como você responderia?";
@@ -436,7 +442,7 @@
 
     var corpo = h("div", { class: "situacao__corpo" });
     if (areaResp) {
-      var painel = painelSugestoes(SUG[item.id] || item.sugestoes, areaResp);
+      var painel = painelSugestoes(SUG[item.id] || item.sugestoes, areaResp, abrirSugestoes);
       if (painel) corpo.appendChild(painel);
     }
     if (item.acaoFixa) {
@@ -782,6 +788,207 @@
     return ok;
   }
 
+  /* ================= 6b. RECUPERAR RESPOSTAS ================= */
+  /* As respostas ficam só neste celular/navegador. Se a pessoa abrir o link
+     por outro caminho (outro navegador, outro celular), a página aparece em
+     branco. Aqui ela cola o texto que já mandou no WhatsApp e a página
+     preenche de volta. Regras de segurança:
+       - só preenche o que estiver EM BRANCO (nunca apaga nem troca nada);
+       - se o mesmo bloco foi mandado mais de uma vez, vale a última versão colada;
+       - nada sai do celular: é só leitura do texto colado. */
+  var RE_DRA = /\n?✍️?\s*Dra\.:\s?/;
+  var RE_ASSIST = /\n?➡️?\s*Assistente:\s?/;
+  var RE_PAC = /^💬\s*Paciente:\s?/;
+  var RE_PERS = /^(Situação criada pela Dra\.|Conversa real) \(\d+\)$/;
+
+  function limparColado(texto) {
+    return String(texto || "")
+      .replace(/\r/g, "")
+      .replace(/ /g, " ")
+      .split("\n")
+      .map(function (l) {
+        var m = l.match(RE_COPIA);                       // [20:11, 13/12/2026] Nome: texto
+        if (m && /\d/.test(m[1])) l = m[3];
+        l = l.replace(/\s+$/, "");
+        var f = l.match(/^([_*~])(.+)\1$/);               // _contexto_  *TÍTULO*
+        if (f) l = f[2];
+        return l;
+      })
+      .filter(function (l) { return !/^\(parte \d+ de \d+\)$/.test(l.trim()); })
+      .join("\n");
+  }
+
+  function acaoPorRotulo(r) {
+    var a = Q.acoes.filter(function (x) { return x.rotulo === r.trim(); })[0];
+    return a ? a.id : "";
+  }
+
+  /* Converte o texto de uma resposta de volta para o valor do campo */
+  function valorDoTexto(item, t) {
+    t = (t || "").trim();
+    if (!t) return null;
+    if (item.tipo === "texto" || item.tipo === "paragrafo") return { v: t };
+    if (item.tipo === "numero") {
+      var n = t.replace(item.unidade ? item.unidade : "", "").trim();
+      return /^\d{1,3}$/.test(n) ? { v: n } : null;
+    }
+    var opcoes = item.opcoes || [];
+    function um(x) {
+      x = x.trim();
+      if (opcoes.indexOf(x) >= 0) return { v: x };
+      if (item.outro) return { v: "Outro", outro: x.replace(/^Outro:\s?/, "") };
+      return null;
+    }
+    if (item.tipo === "escolha") return um(t);
+    if (item.tipo === "multipla") {
+      var vals = [], outro = null;
+      t.split(/;\s*/).forEach(function (x) {
+        var r = um(x);
+        if (!r) return;
+        if (vals.indexOf(r.v) < 0) vals.push(r.v);
+        if (r.outro) outro = r.outro;
+      });
+      return vals.length ? { v: vals, outro: outro } : null;
+    }
+    return null;
+  }
+
+  function lerTextoEnviado(textoBruto) {
+    var texto = "\n" + limparColado(textoBruto) + "\n";
+    var marcas = [];   // { pos, fim, tipo, item }
+    function achar(trecho, tipo, item, comecoDeLinha) {
+      if (!trecho) return;
+      var alvo = (comecoDeLinha ? "\n" : "") + trecho;
+      var i = texto.indexOf(alvo);
+      while (i >= 0) {
+        var ini = comecoDeLinha ? i + 1 : i;
+        var fim = i + alvo.length;
+        // a marca precisa terminar no fim da linha (evita pegar pedaço de outra frase)
+        if (texto.charAt(fim) === "\n") marcas.push({ pos: ini, fim: fim, tipo: tipo, item: item });
+        i = texto.indexOf(alvo, i + 1);
+      }
+    }
+    Q.blocos.forEach(function (b) {
+      achar((b.icone ? b.icone + " " : "") + b.titulo.toUpperCase(), "fronteira", null, true);
+      b.itens.forEach(function (item) {
+        if (item.tipo === "situacao") {
+          if (item.contexto) achar(item.contexto, item.paciente ? "fronteira" : "situacao", item, true);
+          if (item.paciente) achar("💬 Paciente: " + item.paciente, "situacao", item, true);
+        } else if (item.tipo !== "personalizadas") {
+          achar("• " + item.rotulo, "campo", item, true);
+        }
+      });
+    });
+    achar("✅ FIM", "fronteira", null, true);
+    achar("Questionário da assistente virtual", "fronteira", null, true);
+    // situações próprias
+    var re = /\n((Situação criada pela Dra\.|Conversa real) \(\d+\))\n/g, m;
+    while ((m = re.exec(texto))) { marcas.push({ pos: m.index + 1, fim: m.index + 1 + m[1].length, tipo: "pessoal" }); re.lastIndex = m.index + 1; }
+
+    marcas.sort(function (a, b) { return a.pos - b.pos || b.fim - a.fim; });
+    var achados = {};      // id -> {item, valor...}  (a última versão vence)
+    var pessoais = [];
+    marcas.forEach(function (mk, i) {
+      var prox = marcas[i + 1];
+      while (prox && prox.pos < mk.fim) prox = marcas[marcas.indexOf(prox) + 1];
+      var seg = texto.slice(mk.fim, prox ? prox.pos : texto.length).replace(/^\n+|\s+$/g, "");
+      if (mk.tipo === "campo") {
+        var vc = valorDoTexto(mk.item, seg);
+        if (vc) achados[mk.item.id] = { tipo: "campo", item: mk.item, valor: vc };
+      } else if (mk.tipo === "situacao") {
+        var it = mk.item, r = { tipo: "situacao", item: it, resposta: "", acao: "", extras: {} };
+        var linhas = seg.split("\n");
+        var corpo = [];
+        linhas.forEach(function (l) {
+          var ex = (it.extras || []).filter(function (x) { return l.indexOf("• " + x.rotulo + " ") === 0; })[0];
+          if (ex) { var ve = valorDoTexto(ex, l.slice(("• " + ex.rotulo + " ").length)); if (ve) r.extras[ex.id] = { item: ex, valor: ve }; }
+          else corpo.push(l);
+        });
+        var c = corpo.join("\n");
+        var partesA = c.split(RE_ASSIST);
+        if (partesA.length > 1) r.acao = acaoPorRotulo(partesA[1].split("\n")[0]);
+        var partesD = partesA[0].split(RE_DRA);
+        if (partesD.length > 1) r.resposta = partesD.slice(1).join("").trim();
+        if (r.resposta || r.acao || Object.keys(r.extras).length) achados[it.id] = r;
+      } else if (mk.tipo === "pessoal") {
+        var pa = seg.split(RE_ASSIST);
+        var acaoP = pa.length > 1 ? acaoPorRotulo(pa[1].split("\n")[0]) : "";
+        var pd = pa[0].split(RE_DRA);
+        var pac = pd[0].replace(RE_PAC, "").trim();
+        var resp = pd.length > 1 ? pd.slice(1).join("").trim() : "";
+        if (pac || resp) pessoais.push({ paciente: pac, resposta: resp, acao: acaoP, origem: /^Conversa real/.test(texto.slice(mk.pos, mk.fim)) ? "conversa" : undefined });
+      }
+    });
+    return { achados: achados, pessoais: pessoais };
+  }
+
+  /* Aplica só no que está em branco. Devolve quantas respostas voltaram. */
+  function aplicarRecuperacao(lido) {
+    var n = 0;
+    function porCampo(item, vc) {
+      if (!vazio(getR(item.id))) return false;
+      memoria.respostas[item.id] = vc.v;
+      if (vc.outro && vazio(getR(item.id + ".outro"))) memoria.respostas[item.id + ".outro"] = vc.outro;
+      return true;
+    }
+    // "Seus serviços" primeiro: decide o que aparece
+    var ids = Object.keys(lido.achados).sort(function (a, b) { return (a === (Q.perguntaServicos || "servicos") ? -1 : 0) - (b === (Q.perguntaServicos || "servicos") ? -1 : 0); });
+    ids.forEach(function (id) {
+      var a = lido.achados[id];
+      if (a.tipo === "campo") { if (porCampo(a.item, a.valor)) n++; return; }
+      var mudou = false;
+      if (a.resposta && vazio(getR(id + ".resposta"))) { memoria.respostas[id + ".resposta"] = a.resposta; mudou = true; }
+      if (a.acao && !a.item.acaoFixa && vazio(getR(id + ".acao"))) { memoria.respostas[id + ".acao"] = a.acao; mudou = true; }
+      Object.keys(a.extras).forEach(function (eid) { if (porCampo(a.extras[eid].item, a.extras[eid].valor)) mudou = true; });
+      if (mudou) n++;
+    });
+    if (lido.pessoais.length) {
+      var itemPers = null;
+      Q.blocos.forEach(function (b) { b.itens.forEach(function (i) { if (i.tipo === "personalizadas" && !itemPers) itemPers = i; }); });
+      if (itemPers) {
+        var lista = personalizadasDe(itemPers).slice();
+        lido.pessoais.forEach(function (p) {
+          var repetida = lista.some(function (s) { return (s.paciente || "").trim() === p.paciente && (s.resposta || "").trim() === p.resposta; });
+          if (repetida) return;
+          var nova = { id: novoId(), paciente: p.paciente, resposta: p.resposta, acao: p.acao || "" };
+          if (p.origem) nova.origem = p.origem;
+          lista.push(nova);
+          n++;
+        });
+        memoria.respostas[itemPers.id] = lista;
+      }
+    }
+    if (n) salvar();
+    return n;
+  }
+
+  function cartaoRecuperar(destaque) {
+    var area = areaTexto("", function () {}, { class: "campo", rows: "4", placeholder: "Cole aqui as mensagens que você já mandou…", "aria-label": "Mensagens já enviadas" });
+    function recuperar() {
+      if (!area.value.trim()) { toast("Cole as mensagens primeiro.", "erro"); return; }
+      var n = aplicarRecuperacao(lerTextoEnviado(area.value));
+      if (!n) {
+        toast("Não achei respostas novas nesse texto. Se já estavam aqui, está tudo certo!", "erro");
+        return;
+      }
+      toast(n + (n === 1 ? " resposta voltou" : " respostas voltaram") + " ✓ Confira os blocos.", "sucesso");
+      confete();
+      rotear();
+    }
+    return h("details", { class: "cartao recuperar" + (destaque ? " recuperar--destaque" : ""), open: destaque ? true : null },
+      h("summary", { text: "🔄 Já respondi antes e sumiu tudo?" }),
+      h("p", { class: "suave", text: "As respostas ficam guardadas só neste celular e neste navegador. Se você abriu o link por outro caminho, elas não aparecem, mas dá para trazer de volta:" }),
+      h("ol", { class: "passos" },
+        h("li", { text: "No WhatsApp, abra a conversa com o " + Q.responsavel + "." }),
+        h("li", { text: "Toque e segure na mensagem que você mandou. Se foram várias partes, marque todas." }),
+        h("li", { text: "Toque em Copiar, volte aqui, cole abaixo e toque em Recuperar." })
+      ),
+      h("p", { class: "aviso-lgpd", text: "Só preenche o que estiver em branco: nada do que você já escreveu aqui é apagado ou trocado." }),
+      area,
+      h("div", { class: "botoes" }, h("button", { type: "button", class: "btn", onclick: recuperar }, "Recuperar minhas respostas"))
+    );
+  }
+
   /* ================= 7. TELAS E NAVEGAÇÃO ================= */
   function topo(titulo, sub, comVoltar) {
     document.getElementById("topo-titulo").textContent = titulo;
@@ -847,11 +1054,13 @@
       );
     });
 
-    mostrar([intro].concat(lista, [
+    var nada = pg.feitos === 0;
+    mostrar([intro].concat(nada ? [cartaoRecuperar(false)] : [], lista, [
       h("div", { class: "botoes" },
         h("button", { type: "button", class: "btn", onclick: function () { ir("#/resumo"); } }, "Enviar tudo para o " + Q.responsavel)),
+      nada ? null : cartaoRecuperar(false),
       h("p", { class: "suave", style: "text-align:center;margin-top:18px", text: "Versão " + Q.versao })
-    ]));
+    ]).filter(Boolean));
   }
 
   function telaBloco(id) {
@@ -873,8 +1082,21 @@
         h("button", { type: "button", class: "btn", onclick: function () { ir("#/bloco/" + Q.blocos[0].id); } }, "Ir para Seus serviços")
       ));
     }
+    var comSugestao = vis.filter(temSugestoes);
+    if (comSugestao.length) {
+      conteudo.push(h("div", { class: "cartao dica" },
+        h("span", { class: "dica__icone", text: "💡", "aria-hidden": "true" }),
+        h("p", { style: "margin:0" },
+          h("strong", { text: "Dica: " }),
+          "cada situação tem respostas prontas. Toque em ",
+          h("strong", { text: "💡 Ver sugestões" }),
+          ", escolha ", h("strong", { text: "Usar" }), " (troca) ou ", h("strong", { text: "Juntar" }),
+          " (mistura com o que você escreveu) e ajuste do seu jeito.")
+      ));
+    }
+    var primeiraVazia = comSugestao.filter(function (i) { return !getR(i.id + ".resposta"); })[0];
     vis.forEach(function (item) {
-      if (item.tipo === "situacao") conteudo.push(situacao(item));
+      if (item.tipo === "situacao") conteudo.push(situacao(item, item === primeiraVazia));
       else if (item.tipo === "personalizadas") conteudo.push(personalizadas(item));
       else conteudo.push(pergunta(item, false));
     });

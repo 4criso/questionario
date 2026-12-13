@@ -131,3 +131,32 @@ VISUAL NOVO (v1.4)
   - Confete quando um bloco chega a 100%.
   - Botão do WhatsApp com reflexo passando.
   - Respeita "reduzir movimento" do celular.
+
+====================================================================
+VERSÃO 1.5 - 13/12/2026
+====================================================================
+Motivo: a Giuliana só percebeu as 💡 sugestões depois de enviar alguns
+blocos, e respostas podem "sumir" se ela abrir o link por outro caminho
+(outro navegador ou celular: elas ficam guardadas só naquele navegador).
+
+Mudanças:
+1. Sugestões mais visíveis: botão "💡 Ver sugestões" virou um botão amarelo
+   que pulsa 2 vezes; cartão "Dica" no topo de cada bloco que tem situações;
+   a primeira situação ainda sem resposta já abre com as sugestões à mostra.
+2. "🔄 Já respondi antes e sumiu tudo?" (tela inicial): ela cola o texto que
+   já mandou no WhatsApp e a página preenche de volta.
+   - Só preenche o que estiver em branco (nunca apaga nem troca).
+   - Se o mesmo bloco foi colado duas vezes, vale a última versão.
+   - Aceita cópia com o cabeçalho do WhatsApp ([hora, data] Nome:), sem os
+     _ e * de formatação e mensagens em partes "(parte X de N)".
+   - Nada sai do celular (só lê o texto colado; sem innerHTML).
+3. index.html carrega os arquivos com ?v=1.5 para o celular não usar a
+   versão antiga guardada em cache.
+Nada mudou no armazenamento: mesma chave e mesmos ids. Quem já respondeu
+continua com tudo.
+
+Testes (Playwright, 390px): 81/81 respostas recuperadas do texto puro, da
+cópia estilo WhatsApp e do texto em partes; colar de novo não duplica;
+não sobrescreve resposta existente; versão mais nova vence; texto qualquer
+(com <script>) não quebra nada; dica aparece só em bloco com situações;
+1 painel aberto por bloco; sem rolagem lateral; sem erros no console.

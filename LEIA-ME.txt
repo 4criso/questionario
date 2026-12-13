@@ -130,3 +130,12 @@ COLAR CONVERSA REAL (Minhas situações)
   - Apaga sozinha: telefones, CPF, e-mails, datas/horas e os nomes da conversa.
   - NÃO consegue adivinhar outros nomes dentro do texto: por isso aparece
     o aviso para ela conferir. Ao receber, confira também antes de usar.
+
+--------------------------------------------------------------------
+v1.5 (13/12/2026)
+- Sugestões mais visíveis (botão amarelo, dica no topo do bloco, primeira
+  situação vazia já abre as sugestões).
+- "Já respondi antes e sumiu tudo?": colar as mensagens já enviadas no
+  WhatsApp para recuperar as respostas (só preenche o que está em branco).
+- Para publicar: subir app.js, conteudo.js, estilo.css e index.html juntos.
+--------------------------------------------------------------------
